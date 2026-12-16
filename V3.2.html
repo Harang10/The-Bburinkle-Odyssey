@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>뿌링클을 찾아서! (매운맛 버블 RPG) 🐥🍗</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Jua', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #f0e6d2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #game-card {
+            width: 760px;
+            height: 600px;
+            background-color: #ffffff;
+            border: 6px solid #ff9f1c;
+            border-radius: 35px;
+            box-shadow: 0 15px 35px rgba(255, 159, 28, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 상태바 */
+        #status-container {
+            background-color: #fff3bf;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px dashed #ffe066;
+        }
+
+        .hp-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+        }
+
+        .hp-bar-outer {
+            width: 150px;
+            height: 18px;
+            background-color: #eee;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #ddd;
+        }
+
+        .hp-bar-inner {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9f1c, #ffbf69);
+            width: 100%;
+            border-radius: 10px;
+            transition: width 0.3s ease-out;
+        }
+
+        .enemy-hp-inner {
+            background: linear-gradient(90deg, #ff4081, #ff80ab);
+        }
+
+        /* 횡스크롤 공간 */
+        #stage {
+            width: 100%;
+            height: 250px;
+            position: relative;
+            background: linear-gradient(to bottom, #90e0ef, #b7e4c7);
+            overflow: hidden;
+        }
+
+        .cloud {
+            position: absolute;
+            background: #fff;
+            border-radius: 50px;
+            opacity: 0.85;
+            animation: moveClouds 14s linear infinite;
+        }
+        .cloud1 { width: 90px; height: 35px; top: 20px; left: -100px; }
+        .cloud2 { width: 130px; height: 45px; top: 55px; left: -200px; animation-delay: 6s; }
+
+        @keyframes moveClouds {
+            from { left: 800px; }
+            to { left: -150px; }
+        }
+
+        .scrolling-ground {
+            position: absolute;
+            bottom: 0;
+            width: 200%;
+            height: 55px;
+            background: repeating-linear-gradient(
+                90deg,
+                #74c69d 0px, #74c69d 60px,
+                #95d5b2 60px, #95d5b2 120px
+            );
+            border-top: 5px solid #52b788;
+        }
+
+        .scrolling-ground.run {
+            animation: scrollBg 2.2s linear infinite;
+        }
+
+        @keyframes scrollBg {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+
+        .avatar-wrapper {
+            position: absolute;
+            bottom: 40px;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid #ff9f1c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 42px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #player { left: 70px; }
+
+        #player.running {
+            animation: cuteBounce 0.35s alternate infinite ease-in-out;
+        }
+
+        @keyframes cuteBounce {
+            from { transform: translateY(0) scale(1, 1); }
+            to { transform: translateY(-16px) scale(0.95, 1.05); }
+        }
+
+        #enemy { right: -100px; border-color: #ff4081; }
+
+        #enemy.active {
+            right: 150px;
+            animation: enemyWiggle 0.8s infinite alternate ease-in-out;
+        }
+
+        @keyframes enemyWiggle {
+            from { transform: rotate(-6deg); }
+            to { transform: rotate(6deg); }
+        }
+
+        /* 텍스트창 */
+        #story-box {
+            flex: 1;
+            background-color: #fff9db;
+            margin: 10px 20px 5px 20px;
+            padding: 14px 20px;
+            border-radius: 20px;
+            border: 3px solid #ffe066;
+            font-size: 16px;
+            line-height: 1.5;
+            color: #333;
+            overflow-y: auto;
+        }
+
+        /* 버튼 */
+        #controls {
+            padding: 10px 20px 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 10px;
+            font-size: 18px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 5px 0px rgba(0,0,0,0.12);
+            transition: all 0.15s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .btn-attack { background-color: #ff5252; }
+        .btn-forgive { background-color: #26a69a; }
+        .btn-bag { background-color: #ff9f1c; }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            filter: brightness(1.08);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0px rgba(0,0,0,0.1);
+        }
+
+        .btn:disabled {
+            background-color: #cfd8dc !important;
+            box-shadow: none;
+            cursor: not-allowed;
+            color: #90a4ae;
+        }
+
+        /* 가방 모달 */
+        #bag-modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #bag-card {
+            background: #ffffff;
+            border: 5px solid #ff9f1c;
+            border-radius: 30px;
+            padding: 22px;
+            width: 350px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .item-btn {
+            width: 100%;
+            margin: 7px 0;
+            padding: 12px 15px;
+            background: #fff9db;
+            color: #333;
+            border: 2px solid #ffd43b;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .item-btn:hover {
+            background: #ff9f1c;
+            color: #fff;
+            transform: scale(1.02);
+        }
+
+        .close-btn {
+            margin-top: 12px;
+            background: #ff5252;
+            color: white;
+            border: none;
+            padding: 8px 25px;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* 🏆 [신규] 화려한 엔딩 모달 & 폭죽 효과 스타일 */
+        #clear-modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            animation: fadeIn 0.4s ease-out;
+            overflow: hidden;
+        }
+
+        #clear-card {
+            background: linear-gradient(135deg, #ffffff, #fff3bf);
+            border: 6px solid #ff9f1c;
+            border-radius: 35px;
+            padding: 28px 24px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(255, 159, 28, 0.8);
+            animation: popUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            z-index: 210;
+        }
+
+        @keyframes popUp {
+            from { transform: scale(0.6); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .title-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #ff9f1c, #ffbf69);
+            color: #fff;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 17px;
+            margin-bottom: 8px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+        }
+
+        .stats-container {
+            margin: 15px 0;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 14px;
+            border: 2px dashed #ffe066;
+            text-align: left;
+            font-size: 15px;
+        }
+
+        .stat-group {
+            margin-bottom: 10px;
+        }
+
+        .stat-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-tag {
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        .stat-list {
+            color: #555;
+            font-size: 14px;
+            background: #fff9db;
+            padding: 6px 10px;
+            border-radius: 10px;
+            word-break: keep-all;
+        }
+
+        /* 🎆 흩날리는 컨페티 조각들 */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 14px;
+            opacity: 0.9;
+            top: -20px;
+            animation: fall 3s infinite linear;
+            z-index: 205;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(620px) rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-card">
+    <div id="status-container">
+        <div class="hp-box">
+            <span style="font-size: 24px;">🐥</span>
+            <div>
+                <div style="font-size: 13px; color: #666;">주인공 (HP <span id="player-hp-val">100</span>/100)</div>
+                <div class="hp-bar-outer">
+                    <div id="player-hp-bar" class="hp-bar-inner"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="enemy-hp-box" class="hp-box" style="visibility: hidden;">
+            <div>
+                <div style="font-size: 13px; color: #666; text-align: right;"><span id="enemy-name">적</span> (HP <span id="enemy-hp-val">100</span>)</div>
+                <div class="hp-bar-outer">
+                    <div id="enemy-hp-bar" class="hp-bar-inner enemy-hp-inner"></div>
+                </div>
+            </div>
+            <span id="enemy-icon-small" style="font-size: 24px;">👵</span>
+        </div>
+    </div>
+
+    <div id="stage">
+        <div class="cloud cloud1"></div>
+        <div class="cloud cloud2"></div>
+        <div id="scrolling-ground" class="scrolling-ground run"></div>
+        
+        <div id="player" class="avatar-wrapper running">🐥</div>
+        <div id="enemy" class="avatar-wrapper">👵</div>
+    </div>
+
+    <div id="story-box">
+        <b>[뿌링클을 향해! - 하드 매운맛 🍗]</b><br>
+        배고픔에 눈이 돌아간 주인공! 난폭한 마을 주민들을 뚫고 BHC 매장으로 달려갑니다!
+    </div>
+
+    <div id="controls">
+        <button id="btn-attack" class="btn btn-attack" onclick="actionAttack()" disabled>⚔️ 공격</button>
+        <button id="btn-forgive" class="btn btn-forgive" onclick="actionForgive()" disabled>🕊️ 용서하기</button>
+        <button id="btn-bag" class="btn btn-bag" onclick="openBag()" disabled>🎒 맛있는 가방</button>
+    </div>
+
+    <!-- 🎒 가방 모달 -->
+    <div id="bag-modal">
+        <div id="bag-card">
+            <h3 style="color: #ff9f1c; margin-bottom: 12px; font-size: 22px;">🎒 맛있는 회복 가방</h3>
+            <div id="item-list"></div>
+            <button class="close-btn" onclick="closeBag()">닫기</button>
+        </div>
+    </div>
+
+    <!-- 🏆 [신규] 화려한 게임 클리어 엔딩 팝업 모달 -->
+    <div id="clear-modal">
+        <div id="clear-card">
+            <h1 style="font-size: 32px; color: #ff9f1c; margin-bottom: 4px;">👑 GAME CLEAR! 👑</h1>
+            <div class="title-badge" id="player-title">🏆 칭호 계측 중...</div>
+            <p style="color: #444; font-size: 16px; margin: 8px 0;">
+                갓 튀겨낸 바삭한 <b>뿌링클 치킨과 치즈볼</b>을 획득했습니다! 🍗🧀✨
+            </p>
+
+            <div class="stats-container">
+                <div class="stat-group">
+                    <span class="stat-tag" style="color: #26a69a;">🕊️ 자비를 베풀어 용서한 NPC (<span id="forgive-count">0</span>명)</span>
+                    <div class="stat-list" id="forgive-list">없음</div>
+                </div>
+                <div class="stat-group" style="margin-top: 10px;">
+                    <span class="stat-tag" style="color: #ff5252;">⚔️ 펀치로 쓰러뜨린 NPC (<span id="kill-count">0</span>명)</span>
+                    <div class="stat-list" id="kill-list">없음</div>
+                </div>
+            </div>
+
+            <button class="btn btn-attack" style="width: 100%; margin-top: 5px;" onclick="location.reload()">🎮 다시 처음부터 도전하기</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let playerHP = 100;
+    const maxHP = 100;
+    const normalAttack = { min: 40, max: 65 };
+    const strongAttack = { min: 66, max: 75, chance: 0.10 };
+    
+    // 🎒 기본 힐템
+    let inventory = [
+        { name: "새콤한 치킨무", heal: 40 }
+    ];
+
+    // 📊 용서 / 처단 추적 배열 추가!
+    let forgivenList = [];
+    let killedList = [];
+
+    // NPC 목록
+    const enemies = [
+        {
+            name: "수다쟁이 아줌마",
+            icon: "👵",
+            hp: 80, maxHp: 80, minDmg: 12, maxDmg: 18,
+            dialogue: "어머~ 어디 가니? 우리 삼촌 아들 취직한 얘기 들어볼래?!",
+            dropItem: "시원한 캔콜라",
+            heal: 40
+        },
+        {
+            name: "산책 나온 초딩 & 똥개",
+            icon: "🧒",
+            hp: 85, maxHp: 85, minDmg: 16, maxDmg: 22,
+            dialogue: "우리 멍멍이 절대 안 물어! (왕왕!! 물리적인 덤벼듬!)",
+            dropItem: "바삭 치즈볼",
+            heal: 45
+        },
+        {
+            name: "신호위반 배달 라이더",
+            icon: "🛵",
+            hp: 90, maxHp: 90, minDmg: 20, maxDmg: 28,
+            dialogue: "비켜비켜! 배달 늦으면 벼락 떨어진단 말이야!",
+            dropItem: "새콤 뿌링 소스",
+            heal: 50
+        },
+        {
+            name: "골목길 길냥이 무리",
+            icon: "🐱",
+            hp: 95, maxHp: 95, minDmg: 22, maxDmg: 30,
+            dialogue: "야옹~ (뿌링클 냄새가 난다.. 통행료 츄르를 내라냥!)",
+            dropItem: "뿌링 가루 스틱",
+            heal: 55
+        },
+        {
+            name: "3대 500 헬스장 트레이너",
+            icon: "🤼",
+            hp: 100, maxHp: 100, minDmg: 24, maxDmg: 32,
+            dialogue: "치킨은 단백질이지만 튀김옷은 안 돼! 당장 스쿼트해라!",
+            dropItem: "단백질 음료",
+            heal: 60
+        },
+        {
+            name: "골목길 건물주 할머니",
+            icon: "👵🔥",
+            hp: 110, maxHp: 110, minDmg: 26, maxDmg: 34,
+            dialogue: "내 건물 앞길에서 뛰어다니지 마라! 임대료 올릴 거다!",
+            dropItem: "특제 명품 소스",
+            heal: 65
+        },
+        {
+            name: "뿌링클 픽업 경쟁자 이장님",
+            icon: "👴",
+            hp: 125, maxHp: 125, minDmg: 27, maxDmg: 36,
+            dialogue: "허허! 오늘 BHC의 마지막 뿌링클은 내가 먼저 픽업할 것이다!",
+            dropItem: "전설의 황금 치킨",
+            heal: 70
+        }
+    ];
+
+    let currentEnemyIndex = 0;
+    let currentEnemy = null;
+    let isInBattle = false;
+    let hasAttackedCurrentEnemy = false; 
+    let isProcessingTurn = false;         
+
+    const playerEl = document.getElementById('player');
+    const enemyEl = document.getElementById('enemy');
+    const groundEl = document.getElementById('scrolling-ground');
+    const storyBox = document.getElementById('story-box');
+    
+    const enemyHpBox = document.getElementById('enemy-hp-box');
+    const enemyNameEl = document.getElementById('enemy-name');
+    const enemyIconSmall = document.getElementById('enemy-icon-small');
+
+    const btnAttack = document.getElementById('btn-attack');
+    const btnForgive = document.getElementById('btn-forgive');
+    const btnBag = document.getElementById('btn-bag');
+
+    window.onload = () => {
+        startRunning();
+    };
+
+    function disableAllButtons() {
+        btnAttack.disabled = true;
+        btnForgive.disabled = true;
+        btnBag.disabled = true;
+    }
+
+    function enableAllButtons() {
+        if (!isInBattle || isProcessingTurn) return;
+        btnAttack.disabled = false;
+        btnForgive.disabled = false;
+        btnBag.disabled = false;
+    }
+
+    function startRunning() {
+        isInBattle = false;
+        isProcessingTurn = false;
+        hasAttackedCurrentEnemy = false;
+
+        playerEl.classList.add('running');
+        groundEl.classList.add('run');
+        enemyEl.classList.remove('active');
+        enemyHpBox.style.visibility = 'hidden';
+
+        disableAllButtons();
+
+        writeStory(`🏃‍♂️ 뿌링클을 먹기 위해 도로를 달려갑니다! (단계: ${currentEnemyIndex + 1}/${enemies.length})`);
+
+        setTimeout(() => {
+            encounterEnemy();
+        }, 2500);
+    }
+
+    function encounterEnemy() {
+        if (currentEnemyIndex >= enemies.length) {
+            gameClear();
+            return;
+        }
+
+        isInBattle = true;
+        hasAttackedCurrentEnemy = false;
+        currentEnemy = JSON.parse(JSON.stringify(enemies[currentEnemyIndex]));
+
+        playerEl.classList.remove('running');
+        groundEl.classList.remove('run');
+
+        enemyEl.innerText = currentEnemy.icon;
+        enemyEl.classList.add('active');
+
+        enemyNameEl.innerText = currentEnemy.name;
+        enemyIconSmall.innerText = currentEnemy.icon;
+        enemyHpBox.style.visibility = 'visible';
+        updateEnemyHpUI();
+
+        let dropMsg = "";
+        if (Math.random() < 0.5) {
+            inventory.push({ name: currentEnemy.dropItem, heal: currentEnemy.heal });
+            dropMsg = `<br><span style="color:#ff9f1c;">✨ [아이템 발견] 길가에서 <b>'${currentEnemy.dropItem} (+${currentEnemy.heal} HP)'</b>을(를) 주워 가방에 넣었습니다!</span>`;
+        }
+
+        writeStory(`🚨 <b>[${currentEnemy.name}]</b>이(가) 나타났습니다!<br>"${currentEnemy.dialogue}"${dropMsg}`);
+
+        enableAllButtons();
+    }
+
+    function writeStory(text) {
+        storyBox.innerHTML = text;
+        storyBox.scrollTop = storyBox.scrollHeight;
+    }
+
+    function updatePlayerHpUI() {
+        document.getElementById('player-hp-val').innerText = playerHP;
+        const pct = Math.max(0, (playerHP / maxHP) * 100);
+        document.getElementById('player-hp-bar').style.width = pct + '%';
+    }
+
+    function updateEnemyHpUI() {
+        document.getElementById('enemy-hp-val').innerText = currentEnemy.hp;
+        const pct = Math.max(0, (currentEnemy.hp / currentEnemy.maxHp) * 100);
+        document.getElementById('enemy-hp-bar').style.width = pct + '%';
+    }
+
+    // ⚔️ 공격
+    function actionAttack() {
+        if (!isInBattle || isProcessingTurn) return;
+        isProcessingTurn = true;
+        disableAllButtons();
+
+        hasAttackedCurrentEnemy = true;
+
+        // 일반 공격 90%, 강한 공격 10%. 선택한 범위 안에서는 모든 값이 같은 확률로 나옵니다.
+        const { min, max } = Math.random() < strongAttack.chance ? strongAttack : normalAttack;
+        const damage = min + Math.floor(Math.random() * (max - min + 1));
+        currentEnemy.hp -= damage;
+        if (currentEnemy.hp < 0) currentEnemy.hp = 0;
+
+        updateEnemyHpUI();
+
+        let msg = `⚔️ <b>${currentEnemy.name}</b>에게 펀치 발사! <b>${damage}</b>의 데미지를 주었습니다.`;
+
+        if (currentEnemy.hp <= 0) {
+            msg += `<br>🎉 <b>${currentEnemy.name}</b>을(를) 쓰러뜨리고 길을 확보했습니다!`;
+            // ⚔️ 처단한 NPC 명단에 추가!
+            killedList.push(currentEnemy.name);
+            writeStory(msg);
+            winBattle();
+        } else {
+            writeStory(msg);
+            setTimeout(enemyTurn, 900);
+        }
+    }
+
+    // 🕊️ 용서하기
+    function actionForgive() {
+        if (!isInBattle || isProcessingTurn) return;
+        isProcessingTurn = true;
+        disableAllButtons();
+
+        if (currentEnemy.name.includes("경찰관")) {
+            policeArrestEnding();
+            return;
+        }
+
+        // 35% 확률로 경찰관 난입
+        if (hasAttackedCurrentEnemy && Math.random() < 0.35) {
+            triggerPoliceInterrupt();
+            return;
+        }
+
+        const isSuccess = Math.random() < 0.4;
+
+        if (isSuccess) {
+            writeStory(`🕊️ 당신의 진심 어린 사과에 <b>${currentEnemy.name}</b>이(가) 마음을 열고 길을 비켜주었습니다!`);
+            // 🕊️ 용서한 NPC 명단에 추가!
+            forgivenList.push(currentEnemy.name);
+            winBattle();
+        } else {
+            writeStory(`❌ <b>${currentEnemy.name}</b>이(가) 용서를 거부하고 덤벼듭니다!<br>"약해 빠진 소리 하지 마라!"`);
+            setTimeout(enemyTurn, 900);
+        }
+    }
+
+    function triggerPoliceInterrupt() {
+        writeStory(`
+            <span style="color:#ff5252; font-weight:bold;">🚨 [현장 발각!]</span><br>
+            방금 <b>${currentEnemy.name}</b>을(를) 때려놓고 뻔뻔하게 용서를 비나요?!<br>
+            지나가던 <b>🚔 깐깐한 순찰 경찰관</b>이 몽둥이를 들고 현장에 난입했습니다!
+        `);
+
+        currentEnemy = {
+            name: "깐깐한 순찰 경찰관",
+            icon: "🚔",
+            hp: 180, maxHp: 180, minDmg: 38, maxDmg: 52,
+            dialogue: "거기 너! 남을 때려놓고 용서를 빌어?! 불심검문 실시한다!"
+        };
+
+        hasAttackedCurrentEnemy = false;
+        enemyEl.innerText = currentEnemy.icon;
+        enemyNameEl.innerText = currentEnemy.name;
+        enemyIconSmall.innerText = currentEnemy.icon;
+        updateEnemyHpUI();
+
+        setTimeout(() => {
+            isProcessingTurn = false;
+            enableAllButtons();
+        }, 1400);
+    }
+
+    function enemyTurn() {
+        if (!isInBattle || currentEnemy.hp <= 0) return;
+
+        const dmg = Math.floor(Math.random() * (currentEnemy.maxDmg - currentEnemy.minDmg + 1)) + currentEnemy.minDmg;
+        playerHP -= dmg;
+        if (playerHP < 0) playerHP = 0;
+
+        updatePlayerHpUI();
+
+        writeStory(`💥 <b>${currentEnemy.name}</b>의 매운맛 공격! <b>${dmg}</b>의 데미지를 입었습니다! (남은 HP: ${playerHP})`);
+
+        if (playerHP <= 0) {
+            gameOver();
+        } else {
+            isProcessingTurn = false;
+            enableAllButtons();
+        }
+    }
+
+    function winBattle() {
+        disableAllButtons();
+        currentEnemyIndex++;
+
+        setTimeout(() => {
+            if (currentEnemyIndex >= enemies.length) {
+                gameClear();
+            } else {
+                startRunning();
+            }
+        }, 2000);
+    }
+
+    function openBag() {
+        if (isProcessingTurn) return;
+        const bagModal = document.getElementById('bag-modal');
+        const itemList = document.getElementById('item-list');
+        itemList.innerHTML = "";
+
+        if (inventory.length === 0) {
+            itemList.innerHTML = "<p style='color:#888; padding: 10px;'>가방이 비어있습니다...</p>";
+        } else {
+            inventory.forEach((item, idx) => {
+                const b = document.createElement('button');
+                b.className = 'item-btn';
+                b.innerHTML = `<span>🍗 ${item.name}</span> <b style="color:#ff5252;">+${item.heal} HP</b>`;
+                b.onclick = () => eatItem(idx);
+                itemList.appendChild(b);
+            });
+        }
+
+        bagModal.style.display = 'flex';
+    }
+
+    function closeBag() {
+        document.getElementById('bag-modal').style.display = 'none';
+    }
+
+    function eatItem(index) {
+        if (!isInBattle) { closeBag(); return; }
+        
+        isProcessingTurn = true;
+        disableAllButtons();
+
+        const item = inventory[index];
+        inventory.splice(index, 1);
+
+        const healed = Math.min(item.heal, maxHP - playerHP);
+        playerHP += healed;
+        updatePlayerHpUI();
+
+        closeBag();
+        writeStory(`😋 가방에서 <b>[${item.name}]</b>을(를) 먹어 HP가 <b>${healed}</b> 회복되었습니다!`);
+
+        setTimeout(enemyTurn, 1000);
+    }
+
+    function policeArrestEnding() {
+        disableAllButtons();
+        playerEl.classList.remove('running');
+        enemyEl.innerText = "🚔";
+
+        writeStory(`
+            <span style="color:#ff5252; font-size:18px;">🚨 <b>[경찰서 연행 엔딩]</b> 🚨</span><br>
+            <b>경찰관:</b> "어허! 남을 때려놓고 용서를 빌다니! 용서는 경찰서 판사님한테 가서 하세요!"<br>
+            🚔 철창이 달린 순찰차에 실려 꼼짝없이 <b>지구대 경찰서</b>로 끌려갔습니다... 뿌링클은 피의자 신문조서를 다 쓰고 먹어야 합니다.<br><br>
+            <button class="btn btn-attack" style="width:100%" onclick="location.reload()">🔄 다시 도전하기</button>
+        `);
+    }
+
+    function gameOver() {
+        disableAllButtons();
+        writeStory(`
+            <span style="color:#ff5252; font-size:18px;">💀 <b>GAME OVER</b></span><br>
+            NPC의 강력한 공격에 지쳐 길거리에 쓰러졌습니다... 뿌링클의 꿈이 멀어져 갑니다.<br><br>
+            <button class="btn btn-attack" style="width:100%" onclick="location.reload()">🔄 다시 도전하기</button>
+        `);
+    }
+
+    // 🏆 [신규] 화려한 게임 클리어 연출 및 통계 화면 생성
+    function gameClear() {
+        disableAllButtons();
+        playerEl.classList.remove('running');
+        groundEl.classList.remove('run');
+        enemyEl.innerText = "🍗";
+        enemyEl.classList.add('active');
+
+        // 1. 성향별 칭호 부여
+        let title = "";
+        const forgives = forgivenList.length;
+        const kills = killedList.length;
+
+        if (kills === 0) {
+            title = "😇 평화주의 갓덕후";
+        } else if (forgives === 0) {
+            title = "🔥 무자비한 뿌링 폭주족";
+        } else if (forgives > kills) {
+            title = "🕊️ 성인군자 뿌링 대도";
+        } else if (kills > forgives) {
+            title = "⚔️ 냉혹한 뿌링 학살자";
+        } else {
+            title = "⚖️ 밀당의 달인";
+        }
+
+        document.getElementById('player-title').innerText = title;
+
+        // 2. 통계 텍스트 세팅
+        document.getElementById('forgive-count').innerText = forgives;
+        document.getElementById('forgive-list').innerText = forgivenList.length > 0 ? forgivenList.join(', ') : '없음';
+
+        document.getElementById('kill-count').innerText = kills;
+        document.getElementById('kill-list').innerText = killedList.length > 0 ? killedList.join(', ') : '없음';
+
+        // 3. 컨페티 폭죽 흩날리기 연출 생성
+        launchConfetti();
+
+        // 4. 모달 출력
+        document.getElementById('clear-modal').style.display = 'flex';
+    }
+
+    // 🎆 폭죽(컨페티) 생성 함수
+    function launchConfetti() {
+        const modal = document.getElementById('clear-modal');
+        const colors = ['#ff5252', '#ff9f1c', '#ffd43b', '#26a69a', '#ab47bc', '#ff4081', '#42a5f5'];
+
+        for (let i = 0; i < 45; i++) {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + '%';
+            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.animationDelay = (Math.random() * 2.5) + 's';
+            confetti.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+            modal.appendChild(confetti);
+        }
+    }
+</script>
+
+</body>
+</html>
